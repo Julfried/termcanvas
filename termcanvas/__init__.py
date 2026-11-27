@@ -10,7 +10,6 @@ from .canvas import ESC, Canvas, write
 from .colors import tile_style
 from .terminal import terminal_keys
 
-
 __all__ = ["draw", "read_command", "run"]
 
 DEFAULT_COMMANDS = {
