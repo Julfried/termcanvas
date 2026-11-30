@@ -7,7 +7,9 @@ WINNING_LINES = [
     (0, 3, 6), (1, 4, 7), (2, 5, 8),
     (0, 4, 8), (2, 4, 6),
 ]
-PALETTE = {"X": "aqua on teal", "O": "gold on brown", "|": "slate", "-": "slate"}
+PALETTE = {"X": "aqua on teal", "O": "gold on brown"}
+for character in "╭╮╰╯─│|-+":
+    PALETTE[character] = "slate"
 
 
 def has_won(board: list[str], player: str) -> bool:
@@ -17,18 +19,31 @@ def has_won(board: list[str], player: str) -> bool:
     return False
 
 
-def draw_board(board: list[str], message: str) -> None:
-    rule = "+---+---+---+"
-    rows = [
-        rule,
-        "| " + " | ".join(board[0:3]) + " |",
-        rule,
-        "| " + " | ".join(board[3:6]) + " |",
-        rule,
-        "| " + " | ".join(board[6:9]) + " |",
-        rule,
+def format_board(board: list[str]) -> list[str]:
+    """Turn the nine squares into a simple grid."""
+    divider = "---+---+---"
+    return [
+        " " + " | ".join(board[0:3]) + " ",
+        divider,
+        " " + " | ".join(board[3:6]) + " ",
+        divider,
+        " " + " | ".join(board[6:9]) + " ",
     ]
-    termcanvas.draw(["Tic-Tac-Toe", ""] + rows + [""] + message.splitlines(), palette=PALETTE)
+
+
+def draw_board(board: list[str], message: str) -> None:
+    width = 44
+    edge = "─" * (width + 2)
+    content = ["Tic-Tac-Toe".center(width), ""]
+    for row in format_board(board):
+        content.append(row.center(width))
+    content += [""] + message.splitlines()
+
+    rows = [f"╭{edge}╮"]
+    for row in content:
+        rows.append(f"│ {row.ljust(width)} │")
+    rows.append(f"╰{edge}╯")
+    termcanvas.draw(rows, palette=PALETTE)
 
 
 def main() -> None:
