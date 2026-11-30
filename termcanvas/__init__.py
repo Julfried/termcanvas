@@ -51,7 +51,8 @@ def draw(
     Include headings, borders, and messages in the rows where you want them.
     A terminal clips rows at its right and bottom edges. Use palette to map
     characters to colors like "yellow" or "gold on brown". In plain-text mode,
-    print the rows without clipping or color.
+    print the rows without clipping or color. If the output cannot encode
+    common box-drawing characters, use ASCII equivalents.
     """
     if not isinstance(lines, list) or any(not isinstance(line, str) for line in lines):
         raise TypeError("Pass a list of strings, one per screen row.")
@@ -64,7 +65,7 @@ def draw(
     }
 
     if _canvas is None:
-        print("\n".join(lines))
+        write("\n".join(lines) + "\n")
         return
 
     _canvas.draw(lines, styles)

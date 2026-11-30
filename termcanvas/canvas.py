@@ -7,10 +7,18 @@ from unicodedata import category, east_asian_width
 from .terminal import KeyReader
 
 ESC = "\033"
+ASCII_BOX = str.maketrans("╭┬╮├┼┤╰┴╯┌┐└┘─│", "+" * 13 + "-|")
 
 
 def write(text: str) -> None:
-    sys.stdout.write(text)
+    try:
+        sys.stdout.write(text)
+    except UnicodeEncodeError:
+        # Some Windows output streams cannot encode box-drawing characters.
+        fallback = text.translate(ASCII_BOX)
+        if fallback == text:
+            raise
+        sys.stdout.write(fallback)
     sys.stdout.flush()
 
 
