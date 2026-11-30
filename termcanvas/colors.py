@@ -27,18 +27,18 @@ COLORS = {
 }
 
 
-def tile_style(tile: str, colors: str) -> str:
+def character_style(character: str, colors: str) -> str:
     """Build a style from 'foreground' or 'foreground on background'."""
     foreground, separator, background = colors.partition(" on ")
-    codes = [_color_code(foreground, tile, background=False)]
+    codes = [_color_code(foreground, character, background=False)]
     if separator:
-        codes.append(_color_code(background, tile, background=True))
+        codes.append(_color_code(background, character, background=True))
     return f"{ESC}[{';'.join(codes)}m"
 
 
-def _color_code(name: str, tile: str, *, background: bool) -> str:
+def _color_code(name: str, character: str, *, background: bool) -> str:
     if name not in COLORS:
-        raise ValueError(f"Unknown color {name!r} for tile {tile!r}.")
+        raise ValueError(f"Unknown color {name!r} for character {character!r}.")
     color = COLORS[name]
     if isinstance(color, int):
         return str(color + 10 if background else color)

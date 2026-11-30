@@ -5,11 +5,7 @@ def main() -> None:
     score = 0
 
     while True:
-        termcanvas.draw(
-            [f"Score: {score}"],
-            "A: Add a point   Q: Quit",
-            title="Counter",
-        )
+        termcanvas.draw([f"Score: {score}", "", "A: Add a point   Q: Quit"])
         key = termcanvas.read_key()
         if key is None or key == "q":
             return

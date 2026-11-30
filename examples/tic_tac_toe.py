@@ -18,14 +18,17 @@ def has_won(board: list[str], player: str) -> bool:
 
 
 def draw_board(board: list[str], message: str) -> None:
+    rule = "+---+---+---+"
     rows = [
-        " " + " | ".join(board[0:3]) + " ",
-        "---+---+---",
-        " " + " | ".join(board[3:6]) + " ",
-        "---+---+---",
-        " " + " | ".join(board[6:9]) + " ",
+        rule,
+        "| " + " | ".join(board[0:3]) + " |",
+        rule,
+        "| " + " | ".join(board[3:6]) + " |",
+        rule,
+        "| " + " | ".join(board[6:9]) + " |",
+        rule,
     ]
-    termcanvas.draw(rows, message, palette=PALETTE, title="Tic-Tac-Toe")
+    termcanvas.draw(["Tic-Tac-Toe", ""] + rows + [""] + message.splitlines(), palette=PALETTE)
 
 
 def main() -> None:

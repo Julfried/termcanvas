@@ -4,10 +4,9 @@ Put your game loop in a function, then call run(your_function) to play.
 """
 
 from collections.abc import Callable
-from unicodedata import category, east_asian_width
 
 from .canvas import ESC, Canvas, write
-from .colors import tile_style
+from .colors import character_style
 from .keys import Key, character_key
 from .terminal import terminal_keys
 
@@ -43,50 +42,32 @@ def run(game: Callable[[], None]) -> None:
 
 
 def draw(
-    board: list[str],
-    message: str = "",
-    palette: dict[str, str] | None = None,
+    lines: list[str],
     *,
-    title: str = "",
-    tiles: dict[str, str] | None = None,
+    palette: dict[str, str] | None = None,
 ) -> None:
-    """Draw a board of single-column characters and an optional message.
+    """Replace the screen with a list of strings, one per row.
 
-    Set a title to frame the board. Map board characters to display strings
-    with tiles. The longest display string sets the width of every tile.
-    Palette colors use the original board characters and accept a name
-    like "yellow" or a pair like "gold on brown". Plain-text output keeps
-    the original symbols.
+    Include headings, borders, and messages in the rows where you want them.
+    A terminal clips rows at its right and bottom edges. Use palette to map
+    characters to colors like "yellow" or "gold on brown". In plain-text mode,
+    print the rows without clipping or color.
     """
-    status = message.splitlines()
-    if any(line and not line.isprintable() for line in [title, *board, *status]):
-        raise ValueError("Use printable characters in the title, board rows, and status lines.")
+    if not isinstance(lines, list) or any(not isinstance(line, str) for line in lines):
+        raise TypeError("Pass a list of strings, one per screen row.")
+    if any(line and not line.isprintable() for line in lines):
+        raise ValueError("Use printable characters and pass each screen row as a separate string.")
 
-    if tiles is not None:
-        for tile, text in tiles.items():
-            if (
-                not text
-                or not text.isprintable()
-                or any(
-                    category(symbol).startswith("M") or east_asian_width(symbol) in ("F", "W")
-                    for symbol in text
-                )
-            ):
-                raise ValueError(f"Use printable single-column characters for tile {tile!r}.")
-
-    styles = {tile: tile_style(tile, colors) for tile, colors in (palette or {}).items()}
+    styles = {
+        character: character_style(character, colors)
+        for character, colors in (palette or {}).items()
+    }
 
     if _canvas is None:
-        heading = [title] if title else []
-        print("\n".join([*heading, *board, *status]))
+        print("\n".join(lines))
         return
 
-    _canvas.board = board[:]
-    _canvas.status = status
-    _canvas.styles = styles
-    _canvas.title = title
-    _canvas.tiles = tiles.copy() if tiles is not None else {}
-    _canvas.refresh()
+    _canvas.draw(lines, styles)
 
 
 def read_key() -> str | None:

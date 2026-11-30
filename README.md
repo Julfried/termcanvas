@@ -24,7 +24,7 @@ def main():
     score = 0
 
     while True:
-        termcanvas.draw([f"Score: {score}"], "A: Add a point   Q: Quit")
+        termcanvas.draw([f"Score: {score}", "", "A: Add a point   Q: Quit"])
         key = termcanvas.read_key()
         if key is None or key == "q":
             return
@@ -36,7 +36,7 @@ if __name__ == "__main__":
     termcanvas.run(main)
 ```
 
-Pass `main` without parentheses so `termcanvas` can set up the terminal before it calls your function.
+Pass `main` without parentheses so `termcanvas` can set up the terminal before it calls your function. Give `draw` one string per screen row. Add titles, borders, and controls as part of those rows.
 
 ## Make it your game
 
