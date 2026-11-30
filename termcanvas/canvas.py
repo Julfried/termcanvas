@@ -2,8 +2,9 @@
 
 import os
 import sys
-from collections.abc import Callable
 from textwrap import wrap
+
+from .terminal import KeyReader
 
 ESC = "\033"
 
@@ -24,14 +25,13 @@ def _supported(text: str) -> bool:
 class Canvas:
     """Lay out the game screen and remember which rows are already visible."""
 
-    def __init__(self, read_key: Callable[[], str]) -> None:
+    def __init__(self, read_key: KeyReader) -> None:
         self.read_key = read_key
         self.board: list[str] = []
         self.status: list[str] = []
         self.styles: dict[str, str] = {}
         self.title = ""
         self.tiles: dict[str, str] = {}
-        self.prompt = ""
         self.previous: list[str] = []
         self.size = (0, 0)
 
@@ -56,12 +56,9 @@ class Canvas:
     def _compact_frame(
         self, columns: int, rows: int, tile_width: int, use_color: bool
     ) -> list[str]:
-        available_rows = rows - 1 if self.prompt else rows
-        board_rows = self._board_rows(columns, available_rows, tile_width, use_color)
+        board_rows = self._board_rows(columns, rows, tile_width, use_color)
         frame = [row for row, _ in board_rows]
-        frame.extend(line[:columns] for line in self.status[:available_rows - len(frame)])
-        if self.prompt:
-            frame.append(self.prompt[:columns])
+        frame.extend(line[:columns] for line in self.status[:rows - len(frame)])
         return frame
 
     def _framed_screen(
@@ -74,7 +71,7 @@ class Canvas:
         status: list[str] = []
         for message in self.status:
             status.extend(wrap(message, width) or [""])
-        if len(self.board) + len(status) + 9 > rows:
+        if len(self.board) + len(status) + 8 > rows:
             return []
 
         horizontal, vertical = "─", "│"
@@ -110,8 +107,6 @@ class Canvas:
         frame.extend([line("", 0), rule(middle)])
         frame.extend(line(text, len(text)) for text in status)
         frame.append(line("", 0))
-        prompt = self.prompt[:width]
-        frame.append(line(prompt, len(prompt)))
         frame.append(rule(bottom))
         return frame
 

@@ -14,7 +14,7 @@ Press **A** to add a point or **Q** to quit. In plain-text mode, press Enter aft
 
 ## Intro example: a counter
 
-Each turn follows the same pattern: **draw the screen, read an action, update the game state**.
+Each turn follows the same pattern: **draw the screen, read a key, update the game state**.
 
 ```python
 import termcanvas
@@ -22,14 +22,14 @@ import termcanvas
 
 def main():
     score = 0
-    controls = {"a": "add", "q": "quit"}
 
     while True:
         termcanvas.draw([f"Score: {score}"], "A: Add a point   Q: Quit")
-        action = termcanvas.read_command(controls)
-        if action == "quit":
+        key = termcanvas.read_key()
+        if key is None or key == "q":
             return
-        score += 1
+        if key == "a":
+            score += 1
 
 
 if __name__ == "__main__":

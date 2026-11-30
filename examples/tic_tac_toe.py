@@ -1,18 +1,12 @@
 """Place three marks in a row in this two-player game."""
 
-import termcanvas as game_engine
+import termcanvas
 
 WINNING_LINES = [
     (0, 1, 2), (3, 4, 5), (6, 7, 8),
     (0, 3, 6), (1, 4, 7), (2, 5, 8),
     (0, 4, 8), (2, 4, 6),
 ]
-COMMANDS = {
-    "1": "1", "2": "2", "3": "3",
-    "4": "4", "5": "5", "6": "6",
-    "7": "7", "8": "8", "9": "9",
-    "q": "quit",
-}
 PALETTE = {"X": "aqua on teal", "O": "gold on brown", "|": "slate", "-": "slate"}
 
 
@@ -31,22 +25,24 @@ def draw_board(board: list[str], message: str) -> None:
         "---+---+---",
         " " + " | ".join(board[6:9]) + " ",
     ]
-    game_engine.draw(rows, message, palette=PALETTE, title="Tic-Tac-Toe")
+    termcanvas.draw(rows, message, palette=PALETTE, title="Tic-Tac-Toe")
 
 
 def main() -> None:
     board = list("123456789")
     player = "X"
     moves = 0
-    message = "X's turn. Choose a square."
+    message = "X's turn."
 
     while True:
-        draw_board(board, message)
-        command = game_engine.read_command(COMMANDS)
-        if command == "quit":
+        draw_board(board, f"{message}\n1-9: Choose a square   Q: Quit")
+        key = termcanvas.read_key()
+        if key is None or key == "q":
             return
+        if key not in "123456789":
+            continue
 
-        square = int(command) - 1
+        square = int(key) - 1
         if board[square] in ("X", "O"):
             message = f"That square is taken. {player}, choose another."
             continue
@@ -64,11 +60,11 @@ def main() -> None:
             player = "O"
         else:
             player = "X"
-        message = f"{player}'s turn. Choose a square."
+        message = f"{player}'s turn."
 
-    draw_board(board, message)
-    game_engine.read_command({"q": "quit"})
+    draw_board(board, f"{message}\nPress any key to exit.")
+    termcanvas.read_key()
 
 
 if __name__ == "__main__":
-    game_engine.run(main)
+    termcanvas.run(main)

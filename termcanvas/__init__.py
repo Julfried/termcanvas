@@ -1,4 +1,4 @@
-"""A text canvas and configurable keyboard controls for terminal games.
+"""A text canvas and single-key input for terminal games.
 
 Put your game loop in a function, then call run(your_function) to play.
 """
@@ -8,17 +8,10 @@ from unicodedata import category, east_asian_width
 
 from .canvas import ESC, Canvas, write
 from .colors import tile_style
+from .keys import Key, character_key
 from .terminal import terminal_keys
 
-__all__ = ["draw", "read_command", "run"]
-
-DEFAULT_COMMANDS = {
-    "w": "up",
-    "a": "left",
-    "s": "down",
-    "d": "right",
-    "q": "quit",
-}
+__all__ = ["Key", "draw", "read_key", "run"]
 
 _canvas: Canvas | None = None
 
@@ -96,45 +89,28 @@ def draw(
     _canvas.refresh()
 
 
-def read_command(commands: dict[str, str] | None = None) -> str:
-    """Return a mapped action, or 'quit' when input ends.
+def read_key() -> str | None:
+    """Wait for a key, or return None when input ends.
 
-    Pass a dictionary from keys to action names to replace the default
-    W/A/S/D movement and Q to quit. Canvas keys are single ASCII characters.
-    Input is case-insensitive.
+    Letters are lowercase. Special keys such as arrows return Key members.
+    Unrecognized special keys return Key.UNKNOWN. Terminals do not report
+    every key or distinguish every modifier combination.
+
+    Outside run(), or when run() uses plain-text mode, type one character or
+    a Key value (such as "left"), then press Enter. A blank line represents Enter.
     """
-    if commands is None:
-        commands = DEFAULT_COMMANDS
-
-    actions = {}
-    for key, action in commands.items():
-        key = key.strip().lower()
-        if not key or not key.isprintable() or key in actions:
-            raise ValueError("Command keys must be printable and distinct.")
-        if _canvas is not None and (len(key) != 1 or not key.isascii()):
-            raise ValueError("Canvas commands must use single ASCII keys.")
-        actions[key] = action
-    if not actions:
-        raise ValueError("Provide at least one command.")
-
-    choices = ", ".join(key.upper() for key in actions)
-    prompt = f"Choose an action ({choices})"
     if _canvas is not None:
-        _canvas.prompt = prompt
-        _canvas.refresh()
-        while True:
-            key = _canvas.read_key().lower()
-            if key in ("", "\x04", "\x1a"):
-                return "quit"
-            if key in actions:
-                return actions[key]
+        return _canvas.read_key()
 
-    while True:
-        try:
-            key = input(f"{prompt}: ").strip().lower()
-        except EOFError:
-            return "quit"
-
-        if key in actions:
-            return actions[key]
-        print(f"Enter one of: {choices}.")
+    try:
+        text = input("Key: ")
+    except EOFError:
+        return None
+    if not text:
+        return Key.ENTER
+    if len(text) == 1:
+        return character_key(text)
+    try:
+        return Key(text.strip().lower())
+    except ValueError:
+        return Key.UNKNOWN

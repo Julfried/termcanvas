@@ -3,7 +3,6 @@ import termcanvas
 
 def main() -> None:
     score = 0
-    controls = {"a": "add", "q": "quit"}
 
     while True:
         termcanvas.draw(
@@ -11,10 +10,11 @@ def main() -> None:
             "A: Add a point   Q: Quit",
             title="Counter",
         )
-        action = termcanvas.read_command(controls)
-        if action == "quit":
+        key = termcanvas.read_key()
+        if key is None or key == "q":
             return
-        score += 1
+        if key == "a":
+            score += 1
 
 
 if __name__ == "__main__":
