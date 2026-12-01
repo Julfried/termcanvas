@@ -8,8 +8,6 @@ WINNING_LINES = [
     (0, 4, 8), (2, 4, 6),
 ]
 PALETTE = {"X": "aqua on teal", "O": "gold on brown"}
-for character in "╭╮╰╯─│|-+":
-    PALETTE[character] = "slate"
 
 
 def has_won(board: list[str], player: str) -> bool:
@@ -21,29 +19,26 @@ def has_won(board: list[str], player: str) -> bool:
 
 def format_board(board: list[str]) -> list[str]:
     """Turn the nine squares into a simple grid."""
-    divider = "---+---+---"
+    divider = "-----+-----+-----"
     return [
-        " " + " | ".join(board[0:3]) + " ",
+        "  " + "  |  ".join(board[0:3]) + "  ",
         divider,
-        " " + " | ".join(board[3:6]) + " ",
+        "  " + "  |  ".join(board[3:6]) + "  ",
         divider,
-        " " + " | ".join(board[6:9]) + " ",
+        "  " + "  |  ".join(board[6:9]) + "  ",
     ]
 
 
-def draw_board(board: list[str], message: str) -> None:
-    width = 44
-    edge = "─" * (width + 2)
-    content = ["Tic-Tac-Toe".center(width), ""]
-    for row in format_board(board):
-        content.append(row.center(width))
-    content += [""] + message.splitlines()
-
-    rows = [f"╭{edge}╮"]
-    for row in content:
-        rows.append(f"│ {row.ljust(width)} │")
-    rows.append(f"╰{edge}╯")
-    termcanvas.draw(rows, palette=PALETTE)
+def draw_board(board: list[str], message: str, controls: str) -> None:
+    board_rows = format_board(board)
+    screen = termcanvas.panel(
+        board_rows,
+        title="Tic-Tac-Toe",
+        footer=[message, controls],
+        min_width=32,
+        border_color="cyan",
+    )
+    termcanvas.draw(screen, palette=PALETTE)
 
 
 def main() -> None:
@@ -53,7 +48,7 @@ def main() -> None:
     message = "X's turn."
 
     while True:
-        draw_board(board, f"{message}\n1-9: Choose a square   Q: Quit")
+        draw_board(board, message, "1-9: Choose a square   Q: Quit")
         key = termcanvas.read_key()
         if key is None or key == "q":
             return
@@ -62,7 +57,7 @@ def main() -> None:
 
         square = int(key) - 1
         if board[square] in ("X", "O"):
-            message = f"That square is taken. {player}, choose another."
+            message = f"{player}: Square taken. Try again."
             continue
 
         board[square] = player
@@ -80,7 +75,7 @@ def main() -> None:
             player = "X"
         message = f"{player}'s turn."
 
-    draw_board(board, f"{message}\nPress any key to exit.")
+    draw_board(board, message, "Press any key to exit the game.")
     termcanvas.read_key()
 
 

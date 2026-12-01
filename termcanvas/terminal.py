@@ -8,6 +8,8 @@ from contextlib import contextmanager
 
 from .keys import FUNCTION_KEYS, Key, character_key
 
+ESC = "\033"
+
 KeyReader = Callable[[], str | None]
 
 WINDOWS_KEYS = {

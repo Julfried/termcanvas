@@ -2,12 +2,11 @@
 
 import os
 import sys
-from unicodedata import category, east_asian_width
 
-from .terminal import KeyReader
+from .layout import _PanelRow, cell_width
+from .terminal import ESC, KeyReader
 
-ESC = "\033"
-ASCII_BOX = str.maketrans("╭┬╮├┼┤╰┴╯┌┐└┘─│", "+" * 13 + "-|")
+ASCII_BOX = str.maketrans("╭┬╮├┼┤╰┴╯┌┐└┘╔╗╠╣╚╝─═│║", "+" * 19 + "--||")
 
 
 def write(text: str) -> None:
@@ -25,12 +24,32 @@ def write(text: str) -> None:
 def _clip_row(line: str, columns: int) -> str:
     """Clip to terminal cells, keeping combining marks with their base."""
     for index, character in enumerate(line):
-        if category(character).startswith("M"):
-            continue
-        columns -= 2 if east_asian_width(character) in ("F", "W") else 1
+        columns -= cell_width(character)
         if columns < 0:
             return line[:index]
     return line
+
+
+def _render_row(line: str, columns: int, styles: dict[str, str]) -> str:
+    visible = _clip_row(line, columns)
+    if not visible:
+        return ""
+    if not isinstance(line, _PanelRow) or not line.border_style:
+        return "".join(styles.get(character, character) for character in visible) if styles else visible
+
+    style = line.border_style
+    if line.full_border:
+        return f"{style}{visible}{ESC}[0m"
+
+    parts = [f"{style}{visible[0]}{ESC}[0m"]
+    parts.extend(styles.get(character, character) for character in visible[1:-1])
+    if len(visible) > 1:
+        last = visible[-1]
+        if len(visible) == len(line):
+            parts.append(f"{style}{last}{ESC}[0m")
+        else:
+            parts.append(styles.get(last, last))
+    return "".join(parts)
 
 
 class Canvas:
@@ -46,17 +65,14 @@ class Canvas:
         columns = size.columns or 80
         rows = size.lines or 24
 
-        # Clip the visible text before adding ANSI color codes.
-        frame = [_clip_row(line, columns) for line in lines[:rows]]
-        if styles and not os.environ.get("NO_COLOR"):
+        if os.environ.get("NO_COLOR"):
+            frame = [_clip_row(line, columns) for line in lines[:rows]]
+        else:
             styled = {
                 character: f"{style}{character}{ESC}[0m"
                 for character, style in styles.items()
             }
-            frame = [
-                "".join(styled.get(character, character) for character in line)
-                for line in frame
-            ]
+            frame = [_render_row(line, columns, styled) for line in lines[:rows]]
 
         previous = self.previous
         updates: list[str] = []

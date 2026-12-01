@@ -46,6 +46,8 @@ Copy the [counter](examples/your_first_game.py) to `game.py` in the project fold
 - **Build a game:** Move a player along a five-cell line to reach a goal. Add walls and turn it into a maze when you are ready.
 - **Try two players:** Run the [Tic-Tac-Toe example](examples/tic_tac_toe.py) with `uv run examples/tic_tac_toe.py`.
 
+For a framed screen like Tic-Tac-Toe, pass your rows to `termcanvas.panel()` before drawing them.
+
 Requires Python 3.10 or newer. No runtime dependencies.
 
 ## Inspiration and license

@@ -5,12 +5,13 @@ Put your game loop in a function, then call run(your_function) to play.
 
 from collections.abc import Callable
 
-from .canvas import ESC, Canvas, write
+from .canvas import Canvas, write
 from .colors import character_style
 from .keys import Key, character_key
-from .terminal import terminal_keys
+from .layout import panel
+from .terminal import ESC, terminal_keys
 
-__all__ = ["Key", "draw", "read_key", "run"]
+__all__ = ["Key", "draw", "panel", "read_key", "run"]
 
 _canvas: Canvas | None = None
 

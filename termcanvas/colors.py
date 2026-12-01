@@ -1,6 +1,6 @@
 """Internal conversion from named colors to ANSI styles."""
 
-from .canvas import ESC
+from .terminal import ESC
 
 COLORS = {
     "gray": 90,
