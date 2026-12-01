@@ -2,8 +2,9 @@
 
 import os
 import sys
+from collections.abc import Sequence
 
-from .layout import _PanelRow, cell_width
+from .layout import _PanelRow, _ScreenRow, cell_width
 from .terminal import ESC, KeyReader
 
 ASCII_BOX = str.maketrans("╭┬╮├┼┤╰┴╯┌┐└┘╔╗╠╣╚╝─═│║", "+" * 19 + "--||")
@@ -30,11 +31,14 @@ def _clip_row(line: str, columns: int) -> str:
     return line
 
 
-def _render_row(line: str, columns: int, styles: dict[str, str]) -> str:
-    visible = _clip_row(line, columns)
-    if not visible:
-        return ""
-    if not isinstance(line, _PanelRow) or not line.border_style:
+def _render_row(
+    line: _ScreenRow, columns: int, styles: dict[str, str], use_color: bool
+) -> str:
+    text = line.text if isinstance(line, _PanelRow) else line
+    visible = _clip_row(text, columns)
+    if not visible or not use_color:
+        return visible
+    if not isinstance(line, _PanelRow):
         return "".join(styles.get(character, character) for character in visible) if styles else visible
 
     style = line.border_style
@@ -45,7 +49,7 @@ def _render_row(line: str, columns: int, styles: dict[str, str]) -> str:
     parts.extend(styles.get(character, character) for character in visible[1:-1])
     if len(visible) > 1:
         last = visible[-1]
-        if len(visible) == len(line):
+        if len(visible) == len(text):
             parts.append(f"{style}{last}{ESC}[0m")
         else:
             parts.append(styles.get(last, last))
@@ -60,19 +64,14 @@ class Canvas:
         self.previous: list[str] = []
         self.size = (0, 0)
 
-    def draw(self, lines: list[str], styles: dict[str, str]) -> None:
+    def draw(self, lines: Sequence[_ScreenRow], styles: dict[str, str]) -> None:
         size = os.get_terminal_size(sys.stdout.fileno())
         columns = size.columns or 80
         rows = size.lines or 24
 
-        if os.environ.get("NO_COLOR"):
-            frame = [_clip_row(line, columns) for line in lines[:rows]]
-        else:
-            styled = {
-                character: f"{style}{character}{ESC}[0m"
-                for character, style in styles.items()
-            }
-            frame = [_render_row(line, columns, styled) for line in lines[:rows]]
+        use_color = not os.environ.get("NO_COLOR")
+        styled = {character: f"{style}{character}{ESC}[0m" for character, style in styles.items()}
+        frame = [_render_row(line, columns, styled, use_color) for line in lines[:rows]]
 
         previous = self.previous
         updates: list[str] = []

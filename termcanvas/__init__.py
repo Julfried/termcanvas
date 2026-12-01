@@ -8,7 +8,7 @@ from collections.abc import Callable
 from .canvas import Canvas, write
 from .colors import character_style
 from .keys import Key, character_key
-from .layout import panel
+from .layout import _PanelRow, _ScreenRow, panel
 from .terminal import ESC, terminal_keys
 
 __all__ = ["Key", "draw", "panel", "read_key", "run"]
@@ -43,11 +43,11 @@ def run(game: Callable[[], None]) -> None:
 
 
 def draw(
-    lines: list[str],
+    lines: list[str] | list[_ScreenRow],
     *,
     palette: dict[str, str] | None = None,
 ) -> None:
-    """Replace the screen with a list of strings, one per row.
+    """Replace the screen with plain strings or rows returned by ``panel()``.
 
     Include headings, borders, and messages in the rows where you want them.
     A terminal clips rows at its right and bottom edges. Use palette to map
@@ -55,9 +55,10 @@ def draw(
     print the rows without clipping or color. If the output cannot encode
     common box-drawing characters, use ASCII equivalents.
     """
-    if not isinstance(lines, list) or any(not isinstance(line, str) for line in lines):
-        raise TypeError("Pass a list of strings, one per screen row.")
-    if any(line and not line.isprintable() for line in lines):
+    if not isinstance(lines, list) or any(not isinstance(line, (str, _PanelRow)) for line in lines):
+        raise TypeError("Pass a list of strings or rows returned by panel().")
+    text = [line.text if isinstance(line, _PanelRow) else line for line in lines]
+    if any(line and not line.isprintable() for line in text):
         raise ValueError("Use printable characters and pass each screen row as a separate string.")
 
     styles = {
@@ -66,7 +67,7 @@ def draw(
     }
 
     if _canvas is None:
-        write("\n".join(lines) + "\n")
+        write("\n".join(text) + "\n")
         return
 
     _canvas.draw(lines, styles)

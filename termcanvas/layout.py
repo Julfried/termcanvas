@@ -1,5 +1,6 @@
 """Build reusable layouts from ordinary screen rows."""
 
+from dataclasses import dataclass
 from typing import Literal
 from unicodedata import category, east_asian_width
 
@@ -13,14 +14,16 @@ _BORDERS = {
 }
 
 
-class _PanelRow(str):
+@dataclass(frozen=True)
+class _PanelRow:
     """Keep border styling separate from the printable row text."""
 
-    def __new__(cls, text: str, style: str, full_border: bool = False) -> "_PanelRow":
-        row = super().__new__(cls, text)
-        row.border_style = style
-        row.full_border = full_border
-        return row
+    text: str
+    border_style: str
+    full_border: bool = False
+
+
+_ScreenRow = str | _PanelRow
 
 
 def cell_width(character: str) -> int:
@@ -41,7 +44,7 @@ def panel(
     min_width: int = 0,
     border: Literal["rounded", "square", "double"] = "rounded",
     border_color: str | None = None,
-) -> list[str]:
+) -> list[_ScreenRow]:
     """Put screen rows inside a frame. Pass the result to ``draw()``.
 
     ``lines`` and ``title`` are centered. Use ``footer`` for left-aligned
@@ -70,12 +73,14 @@ def panel(
     width = max(min_width, body_width, _width(title), max(map(_width, footer), default=0))
     edge = horizontal * (width + 4)
 
-    def rule(left: str, right: str) -> str:
-        return _PanelRow(f"{left}{edge}{right}", style, full_border=True)
+    def rule(left: str, right: str) -> _ScreenRow:
+        text = f"{left}{edge}{right}"
+        return _PanelRow(text, style, full_border=True) if style else text
 
-    def row(text: str, indent: int = 0) -> str:
+    def row(text: str, indent: int = 0) -> _ScreenRow:
         padding = " " * (width - indent - _width(text))
-        return _PanelRow(f"{vertical}  {' ' * indent}{text}{padding}  {vertical}", style)
+        line = f"{vertical}  {' ' * indent}{text}{padding}  {vertical}"
+        return _PanelRow(line, style) if style else line
 
     result = [rule(top_left, top_right)]
     if title:
