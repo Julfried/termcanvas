@@ -7,13 +7,15 @@ from collections.abc import Callable
 
 from .canvas import Canvas, write
 from .colors import character_style
+from .key_buffer import KeyBuffer
 from .keys import Key, character_key
 from .layout import _PanelRow, _ScreenRow, panel
 from .terminal import ESC, terminal_keys
 
-__all__ = ["Key", "draw", "panel", "read_key", "run"]
+__all__ = ["Key", "draw", "panel", "read_key", "read_keys", "run"]
 
 _canvas: Canvas | None = None
+_keys: KeyBuffer | None = None
 
 
 def run(game: Callable[[], None]) -> None:
@@ -22,7 +24,7 @@ def run(game: Callable[[], None]) -> None:
     With redirected streams or a terminal without canvas support, use plain
     text and line input instead.
     """
-    global _canvas
+    global _canvas, _keys
     if _canvas is not None:
         raise RuntimeError("A game is already using the terminal canvas.")
 
@@ -31,7 +33,9 @@ def run(game: Callable[[], None]) -> None:
             game()
             return
 
-        _canvas = Canvas(read_key)
+        _canvas = Canvas()
+        keys = KeyBuffer(read_key)
+        _keys = keys
         try:
             write(f"{ESC}[?1049h{ESC}[?25l")
             game()
@@ -39,7 +43,11 @@ def run(game: Callable[[], None]) -> None:
             pass
         finally:
             _canvas = None
-            write(f"{ESC}[0m{ESC}[?1049l{ESC}[?25h")
+            _keys = None
+            try:
+                keys.close()
+            finally:
+                write(f"{ESC}[0m{ESC}[?1049l{ESC}[?25h")
 
 
 def draw(
@@ -83,8 +91,8 @@ def read_key() -> str | None:
     Outside run(), or when run() uses plain-text mode, type one character or
     a Key value (such as "left"), then press Enter. A blank line represents Enter.
     """
-    if _canvas is not None:
-        return _canvas.read_key()
+    if _keys is not None:
+        return _keys.read_key()
 
     try:
         text = input("Key: ")
@@ -98,3 +106,23 @@ def read_key() -> str | None:
         return Key(text.strip().lower())
     except ValueError:
         return Key.UNKNOWN
+
+
+def read_keys(*, blocking: bool = True) -> list[str] | None:
+    """Return queued keys in the order they were pressed.
+
+    In an interactive game, the first call starts background input collection.
+    With ``blocking=False``, return immediately, with an empty list if no key
+    is queued. Otherwise, wait until at least one key is ready. Both input
+    functions consume the same keys. Return ``None`` after input ends and
+    all queued keys have been read.
+
+    In plain-text mode, a blocking call reads one key as a one-item list.
+    A non-blocking call returns ``None`` because line input cannot be polled.
+    """
+    if _keys is not None:
+        return _keys.read_keys(blocking)
+    if not blocking:
+        return None
+    key = read_key()
+    return [key] if key is not None else None

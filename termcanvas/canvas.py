@@ -5,7 +5,7 @@ import sys
 from collections.abc import Sequence
 
 from .layout import _PanelRow, _ScreenRow, cell_width
-from .terminal import ESC, KeyReader
+from .terminal import ESC
 
 ASCII_BOX = str.maketrans("╭┬╮├┼┤╰┴╯┌┐└┘╔╗╠╣╚╝─═│║", "+" * 19 + "--||")
 
@@ -59,8 +59,7 @@ def _render_row(
 class Canvas:
     """Draw screen rows and remember which rows are already visible."""
 
-    def __init__(self, read_key: KeyReader) -> None:
-        self.read_key = read_key
+    def __init__(self) -> None:
         self.previous: list[str] = []
         self.size = (0, 0)
 

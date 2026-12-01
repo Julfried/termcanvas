@@ -5,12 +5,15 @@ import sys
 from codecs import getincrementaldecoder
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
+from math import ceil
+from time import monotonic
 
 from .keys import FUNCTION_KEYS, Key, character_key
 
 ESC = "\033"
 
-KeyReader = Callable[[], str | None]
+# A reader takes a wait limit in seconds. An empty string means it timed out.
+KeyReader = Callable[[float | None], str | None]
 
 WINDOWS_KEYS = {
     0x08: Key.BACKSPACE,
@@ -115,11 +118,18 @@ def windows_keys() -> Generator[KeyReader | None, None, None]:
     # Windows reports Unicode as UTF-16 code units.
     decode = getincrementaldecoder("utf-16-le")(errors="replace")
 
-    def read_key() -> str | None:
+    def read_key(timeout: float | None) -> str | None:
         nonlocal repeats, last_key
+        deadline = monotonic() + timeout if timeout is not None else None
         while not repeats:
             # A timeout lets Python process Ctrl+C while waiting for input.
-            ready = console.WaitForSingleObject(input_handle, 50)
+            wait = 50
+            if deadline is not None:
+                remaining = deadline - monotonic()
+                if remaining <= 0:
+                    return ""
+                wait = min(wait, ceil(remaining * 1000))
+            ready = console.WaitForSingleObject(input_handle, wait)
             if ready == 258:  # WAIT_TIMEOUT
                 continue
             if ready != 0 or not console.ReadConsoleInputW(
@@ -182,7 +192,7 @@ def posix_keys() -> Generator[KeyReader, None, None]:
             return Key.UNKNOWN
 
         parameters = bytearray()
-        while part and b" " <= part <= b"?":
+        while part and b" " <= part <= b"?" and len(parameters) < 32:
             parameters.extend(part)
             part = timed_byte()
         if not part or not b"@" <= part <= b"~":
@@ -196,9 +206,14 @@ def posix_keys() -> Generator[KeyReader, None, None]:
     def timed_byte() -> bytes:
         return os.read(fd, 1) if select([fd], [], [], 0.03)[0] else b""
 
-    def read_key() -> str | None:
+    def read_key(timeout: float | None) -> str | None:
         nonlocal pending_bytes, pending_text
+        deadline = monotonic() + timeout if timeout is not None else None
         while not pending_text:
+            if not pending_bytes and deadline is not None:
+                remaining = max(0, deadline - monotonic())
+                if not select([fd], [], [], remaining)[0]:
+                    return ""
             byte = pending_bytes or os.read(fd, 1)
             pending_bytes = b""
             if not byte:
