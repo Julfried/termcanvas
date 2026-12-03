@@ -4,8 +4,9 @@ import os
 import sys
 from collections.abc import Sequence
 
-from .layout import _PanelRow, _ScreenRow, cell_width
+from .layout import cell_width
 from .terminal import ESC
+from .text import _Painted, _ScreenRow, row_parts, row_text
 
 ASCII_BOX = str.maketrans("╭┬╮├┼┤╰┴╯┌┐└┘╔╗╠╣╚╝─═│║", "+" * 19 + "--||")
 
@@ -34,25 +35,31 @@ def _clip_row(line: str, columns: int) -> str:
 def _render_row(
     line: _ScreenRow, columns: int, styles: dict[str, str], use_color: bool
 ) -> str:
-    text = line.text if isinstance(line, _PanelRow) else line
+    text = row_text(line)
     visible = _clip_row(text, columns)
     if not visible or not use_color:
         return visible
-    if not isinstance(line, _PanelRow):
+    if isinstance(line, str):
         return "".join(styles.get(character, character) for character in visible) if styles else visible
 
-    style = line.border_style
-    if line.full_border:
-        return f"{style}{visible}{ESC}[0m"
-
-    parts = [f"{style}{visible[0]}{ESC}[0m"]
-    parts.extend(styles.get(character, character) for character in visible[1:-1])
-    if len(visible) > 1:
-        last = visible[-1]
-        if len(visible) == len(text):
-            parts.append(f"{style}{last}{ESC}[0m")
+    parts = []
+    offset = 0
+    for piece in row_parts(line):
+        length = len(piece.text) if isinstance(piece, _Painted) else len(piece)
+        segment = visible[offset:offset + length]
+        offset += length
+        if not segment:
+            continue
+        if isinstance(piece, str):
+            parts.extend(styles.get(character, character) for character in segment)
+        elif isinstance(piece.style, str):
+            parts.append(f"{piece.style}{segment}{ESC}[0m")
         else:
-            parts.append(styles.get(last, last))
+            for character in segment:
+                style = piece.style.get(character)
+                parts.append(
+                    f"{style}{character}{ESC}[0m" if style else styles.get(character, character)
+                )
     return "".join(parts)
 
 

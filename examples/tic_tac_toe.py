@@ -30,7 +30,7 @@ def format_board(board: list[str]) -> list[str]:
 
 
 def draw_board(board: list[str], message: str, controls: str) -> None:
-    board_rows = format_board(board)
+    board_rows = [termcanvas.paint(row, PALETTE) for row in format_board(board)]
     screen = termcanvas.panel(
         board_rows,
         title="Tic-Tac-Toe",
@@ -38,7 +38,7 @@ def draw_board(board: list[str], message: str, controls: str) -> None:
         min_width=32,
         border_color="cyan",
     )
-    termcanvas.draw(screen, palette=PALETTE)
+    termcanvas.draw(screen)
 
 
 def main() -> None:

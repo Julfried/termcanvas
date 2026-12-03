@@ -1,10 +1,10 @@
 """Build reusable layouts from ordinary screen rows."""
 
-from dataclasses import dataclass
+from collections.abc import Sequence
 from typing import Literal
 from unicodedata import category, east_asian_width
 
-from .colors import character_style
+from .text import _Painted, _ScreenRow, paint, row_parts, row_text
 
 _BORDERS = {
     # Top corners, divider ends, bottom corners, then horizontal and vertical.
@@ -14,33 +14,21 @@ _BORDERS = {
 }
 
 
-@dataclass(frozen=True)
-class _PanelRow:
-    """Keep border styling separate from the printable row text."""
-
-    text: str
-    border_style: str
-    full_border: bool = False
-
-
-_ScreenRow = str | _PanelRow
-
-
 def cell_width(character: str) -> int:
     if category(character).startswith("M"):
         return 0
     return 2 if east_asian_width(character) in ("F", "W") else 1
 
 
-def _width(line: str) -> int:
-    return sum(map(cell_width, line))
+def _width(line: _ScreenRow) -> int:
+    return sum(map(cell_width, row_text(line)))
 
 
 def panel(
-    lines: list[str],
+    lines: Sequence[_ScreenRow],
     *,
     title: str = "",
-    footer: list[str] | None = None,
+    footer: Sequence[_ScreenRow] | None = None,
     min_width: int = 0,
     border: Literal["rounded", "square", "double"] = "rounded",
     border_color: str | None = None,
@@ -57,6 +45,7 @@ def panel(
     ``border`` selects the shape of the frame. Use ``border_color`` to color
     just the frame and its dividers, for example ``"cyan"`` or ``"gold"``.
     This color takes priority over ``draw()``'s palette on the frame.
+    Body and footer rows can mix plain strings and pieces from ``paint()``.
     Plain-text output does not use color.
     """
     if min_width < 0:
@@ -67,20 +56,23 @@ def panel(
     top_left, top_right, mid_left, mid_right, bottom_left, bottom_right, horizontal, vertical = (
         _BORDERS[border]
     )
-    style = character_style("panel border", border_color) if border_color is not None else ""
     footer = footer or []
     body_width = max(map(_width, lines), default=0)
     width = max(min_width, body_width, _width(title), max(map(_width, footer), default=0))
     edge = horizontal * (width + 4)
 
-    def rule(left: str, right: str) -> _ScreenRow:
-        text = f"{left}{edge}{right}"
-        return _PanelRow(text, style, full_border=True) if style else text
+    def frame(text: str) -> str | _Painted:
+        return paint(text, border_color) if border_color is not None else text
 
-    def row(text: str, indent: int = 0) -> _ScreenRow:
-        padding = " " * (width - indent - _width(text))
-        line = f"{vertical}  {' ' * indent}{text}{padding}  {vertical}"
-        return _PanelRow(line, style) if style else line
+    def rule(left: str, right: str) -> _ScreenRow:
+        return frame(f"{left}{edge}{right}")
+
+    def row(content: _ScreenRow, indent: int = 0) -> _ScreenRow:
+        left = " " * (2 + indent)
+        right = " " * (width - indent - _width(content) + 2)
+        if border_color is None and isinstance(content, str):
+            return f"{vertical}{left}{content}{right}{vertical}"
+        return [frame(vertical), left, *row_parts(content), right, frame(vertical)]
 
     result = [rule(top_left, top_right)]
     if title:

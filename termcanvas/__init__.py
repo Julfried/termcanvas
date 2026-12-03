@@ -3,16 +3,17 @@
 Put your game loop in a function, then call run(your_function) to play.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 
 from .canvas import Canvas, write
 from .colors import character_style
 from .key_buffer import KeyBuffer
 from .keys import Key, character_key
-from .layout import _PanelRow, _ScreenRow, panel
+from .layout import panel
 from .terminal import ESC, terminal_keys
+from .text import _ScreenRow, paint, row_text
 
-__all__ = ["Key", "draw", "panel", "read_key", "read_keys", "run"]
+__all__ = ["Key", "draw", "paint", "panel", "read_key", "read_keys", "run"]
 
 _canvas: Canvas | None = None
 _keys: KeyBuffer | None = None
@@ -51,21 +52,22 @@ def run(game: Callable[[], None]) -> None:
 
 
 def draw(
-    lines: list[str] | list[_ScreenRow],
+    lines: Sequence[_ScreenRow],
     *,
     palette: dict[str, str] | None = None,
 ) -> None:
-    """Replace the screen with plain strings or rows returned by ``panel()``.
+    """Replace the screen with plain text, painted pieces, or panel rows.
 
     Include headings, borders, and messages in the rows where you want them.
     A terminal clips rows at its right and bottom edges. Use palette to map
-    characters to colors like "yellow" or "gold on brown". In plain-text mode,
-    print the rows without clipping or color. If the output cannot encode
+    characters to colors across the screen, or ``paint()`` for local
+    colors within a row. In plain-text mode, print without clipping or
+    color. If the output cannot encode
     common box-drawing characters, use ASCII equivalents.
     """
-    if not isinstance(lines, list) or any(not isinstance(line, (str, _PanelRow)) for line in lines):
-        raise TypeError("Pass a list of strings or rows returned by panel().")
-    text = [line.text if isinstance(line, _PanelRow) else line for line in lines]
+    if isinstance(lines, str) or not isinstance(lines, Sequence):
+        raise TypeError("Pass a sequence of screen rows.")
+    text = [row_text(line) for line in lines]
     if any(line and not line.isprintable() for line in text):
         raise ValueError("Use printable characters and pass each screen row as a separate string.")
 
