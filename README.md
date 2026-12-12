@@ -49,7 +49,7 @@ Copy the [counter](examples/your_first_game.py) to `game.py` in the project fold
 For a framed screen like Tic-Tac-Toe, pass your rows to `termcanvas.panel()` before drawing them.
 See [Painting the Canvas](examples/painting_the_canvas.py) for how to color map symbols and legend icons without coloring the instructions.
 
-Requires Python 3.10 or newer. No runtime dependencies.
+Requires Python 3.12 or newer. No runtime dependencies.
 
 ## Inspiration and license
 
