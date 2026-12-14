@@ -5,7 +5,7 @@ A `termcanvas` screen is a **list of strings**. Each string is one row.
 
 ```python
 termcanvas.draw([
-    "Level 1",
+    "Score: 0",
     "",
     "#######",
     "#@   X#",

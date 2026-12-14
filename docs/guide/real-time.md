@@ -1,8 +1,7 @@
 # Real-time games
 
 In a turn-based game, nothing happens until the player presses a key. In a
-real-time game, such as Snake, the game keeps moving. The player only changes
-the direction.
+real-time game, the game keeps moving. The player only changes the direction.
 
 For real-time games, use `read_keys(blocking=False)`. It returns immediately
 with a **list of all keys** pressed since the last call. The list is empty when
