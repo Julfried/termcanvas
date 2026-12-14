@@ -10,7 +10,12 @@ authors = [{ name = "Julian Grimm" }]
 dependencies = []
 
 [dependency-groups]
-dev = ["pre-commit", "ruff", "ty"]
+dev = [
+    "pre-commit==4.7.0",
+    "ruff==0.17.6",
+    "twine==7.0.0",
+    "ty==1.0.0",
+]
 
 [build-system]
 requires = ["uv_build>=0.13.5,<0.14.0"]
