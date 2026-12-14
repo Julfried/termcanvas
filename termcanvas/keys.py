@@ -4,7 +4,29 @@ from enum import Enum
 
 
 class Key(str, Enum):
-    """Special keys returned by read_key()."""
+    """Names for the special keys that `read_key()` and `read_keys()` return.
+
+    Compare a key with a member, for example `key == Key.LEFT`. Each member is
+    also a string, so `Key.LEFT == "left"` is `True`, and members work as
+    dictionary keys.
+
+    | Group | Members |
+    | --- | --- |
+    | Arrows | `UP`, `DOWN`, `LEFT`, `RIGHT` |
+    | Editing | `ENTER`, `ESCAPE`, `SPACE`, `TAB`, `BACKSPACE`, `INSERT`, `DELETE` |
+    | Navigation | `HOME`, `END`, `PAGE_UP`, `PAGE_DOWN` |
+    | Function keys | `F1` to `F12` |
+    | Other | `UNKNOWN`, for special keys that `termcanvas` does not recognize |
+
+    Example:
+        ```python
+        from termcanvas.keys import Key
+
+        key = termcanvas.read_key()
+        if key == Key.UP:
+            y -= 1
+        ```
+    """
 
     UP = "up"
     DOWN = "down"

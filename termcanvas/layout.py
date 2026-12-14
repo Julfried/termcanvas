@@ -33,20 +33,45 @@ def panel(
     border: Literal["rounded", "square", "double"] = "rounded",
     border_color: str | None = None,
 ) -> list[Row]:
-    """Put screen rows inside a frame. Pass the result to ``draw()``.
+    """Put rows inside a frame with an optional title and footer.
 
-    ``lines`` and ``title`` are centered. Use ``footer`` for left-aligned
-    messages or controls below the play area.
+    `panel` returns a new list of rows. Pass it to `draw()`, or add more rows
+    before or after it. The title and the body rows are centered. Footer rows
+    start at the left edge.
 
-    ``min_width`` sets the minimum width of the content in terminal columns.
-    It excludes the border and the two spaces of padding on each side.
-    The panel grows when a title, body row, or footer row is wider.
+    The panel is as wide as its widest row. Use `min_width` to keep the frame
+    the same size when a message gets longer or shorter.
 
-    ``border`` selects the shape of the frame. Use ``border_color`` to color
-    just the frame and its dividers, for example ``"cyan"`` or ``"gold"``.
-    This color takes priority over ``draw()``'s palette on the frame.
-    Body and footer rows can mix plain strings and pieces from ``paint()``.
-    Plain-text output does not use color.
+    Args:
+        lines: The rows in the middle of the panel, for example the game
+            board. Rows can contain painted text from `paint()`.
+        title: Text for the top section. With an empty title, the panel has
+            no top section.
+        footer: Rows for the bottom section, for example a message and the
+            controls.
+        min_width: The smallest width of the content, in characters, without
+            the frame and the padding.
+        border: The shape of the frame.
+        border_color: A color name for the frame and its dividers, for example
+            `"cyan"`. The rows inside keep their own colors.
+
+    Returns:
+        The framed rows, ready for `draw()`.
+
+    Raises:
+        ValueError: `min_width` is negative, `border` is unknown, or
+            `border_color` is not a known color name.
+
+    Example:
+        ```python
+        screen = termcanvas.panel(
+            board,
+            title="Tic-Tac-Toe",
+            footer=["X's turn.", "1-9: Choose a square   Q: Quit"],
+            border_color="cyan",
+        )
+        termcanvas.draw(screen)
+        ```
     """
     if min_width < 0:
         raise ValueError("Panel min_width cannot be negative.")

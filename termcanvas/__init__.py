@@ -20,10 +20,26 @@ _keys: KeyBuffer | None = None
 
 
 def run(game: Callable[[], None]) -> None:
-    """Run a game on an in-place canvas and restore the terminal on exit.
+    """Run a game and restore the terminal when it ends.
 
-    With redirected streams or a terminal without canvas support, use plain
-    text and line input instead.
+    `run` prepares the terminal, calls `game()`, and restores the terminal
+    when `game` returns, raises an error, or the player presses Ctrl+C.
+    Pass your game function without parentheses.
+
+    When the terminal cannot read single keys, for example because input or
+    output is redirected, the game runs in plain-text mode instead.
+
+    Args:
+        game: The function with your game loop. It takes no arguments.
+
+    Raises:
+        RuntimeError: Another game is already running.
+
+    Example:
+        ```python
+        if __name__ == "__main__":
+            termcanvas.run(main)
+        ```
     """
     global _canvas, _keys
     if _canvas is not None:
@@ -56,14 +72,34 @@ def draw(
     *,
     palette: dict[str, str] | None = None,
 ) -> None:
-    """Replace the screen with plain text, painted pieces, or panel rows.
+    """Replace the screen with new rows.
 
-    Include headings, borders, and messages in the rows where you want them.
-    A terminal clips rows at its right and bottom edges. Use palette to map
-    characters to colors across the screen, or ``paint()`` for local
-    colors within a row. In plain-text mode, print without clipping or
-    color. If the output cannot encode
-    common box-drawing characters, use ASCII equivalents.
+    Each row is one line on the screen. A row can be a string, painted text
+    from `paint()`, or a list of both, joined from left to right. Put titles,
+    messages, and controls in the rows where you want them, or use `panel()`
+    for a framed layout.
+
+    `draw` only redraws the rows that changed. Rows that do not fit in the
+    terminal are cut off at the right and bottom edges. If the terminal cannot
+    show box-drawing characters such as `─`, they change to `-`, `|`, and `+`.
+    In plain-text mode, `draw` prints the rows below the previous screen,
+    without color.
+
+    Args:
+        lines: The rows to show, from top to bottom.
+        palette: Colors for single characters on the whole screen, for
+            example `{"#": "slate on navy"}`. To color only part of the
+            screen, use `paint()` instead.
+
+    Raises:
+        TypeError: `lines` is a single string, or a row has the wrong type.
+        ValueError: A row contains a line break or another character that
+            cannot be printed, or `palette` contains an unknown color name.
+
+    Example:
+        ```python
+        termcanvas.draw([f"Score: {score}", "", "A: Add a point   Q: Quit"])
+        ```
     """
     if isinstance(lines, str) or not isinstance(lines, Sequence):
         raise TypeError("Pass a sequence of screen rows.")
@@ -84,14 +120,26 @@ def draw(
 
 
 def read_key() -> str | None:
-    """Wait for a key, or return None when input ends.
+    """Wait for one key press and return it.
 
-    Letters are lowercase. Special keys such as arrows return Key members.
-    Unrecognized special keys return Key.UNKNOWN. Terminals do not report
-    every key or distinguish every modifier combination.
+    Letters are lowercase, so A and Shift+A both return `"a"`. Digits and
+    symbols return the character, for example `"7"`. Special keys, such as
+    the arrow keys, return a `Key` member, for example `Key.LEFT`. Special
+    keys that `termcanvas` does not recognize return `Key.UNKNOWN`. Terminals
+    do not report every key, such as Shift alone.
 
-    Outside run(), or when run() uses plain-text mode, type one character or
-    a Key value (such as "left"), then press Enter. A blank line represents Enter.
+    In plain-text mode, type one character or the name of a special key,
+    such as `left`, and press Enter. An empty line counts as Enter.
+
+    Returns:
+        The key, or `None` when no more input is available.
+
+    Example:
+        ```python
+        key = termcanvas.read_key()
+        if key == "a" or key == Key.LEFT:
+            position -= 1
+        ```
     """
     if _keys is not None:
         return _keys.read_key()
@@ -111,16 +159,31 @@ def read_key() -> str | None:
 
 
 def read_keys(*, blocking: bool = True) -> list[str] | None:
-    """Return queued keys in the order they were pressed.
+    """Return all keys pressed since the last call.
 
-    In an interactive game, the first call starts background input collection.
-    With ``blocking=False``, return immediately, with an empty list if no key
-    is queued. Otherwise, wait until at least one key is ready. Both input
-    functions consume the same keys. Return ``None`` after input ends and
-    all queued keys have been read.
+    Use this function for real-time games, where the game keeps moving
+    between key presses. The keys are in the order they were pressed.
+    `read_key()` and `read_keys()` take keys from the same queue.
 
-    In plain-text mode, a blocking call reads one key as a one-item list.
-    A non-blocking call returns ``None`` because line input cannot be polled.
+    Args:
+        blocking: With `True`, wait until at least one key is pressed. With
+            `False`, return at once, with an empty list if no key was
+            pressed.
+
+    Returns:
+        The keys, or `None` when no more input is available. Plain-text mode
+            reads whole lines, so there a call with `blocking=True` returns
+            one key in a list, and a call with `blocking=False` returns `None`.
+
+    Example:
+        One step of a real-time game:
+
+        ```python
+        time.sleep(0.15)
+        keys = termcanvas.read_keys(blocking=False)
+        if keys is None or "q" in keys:
+            return
+        ```
     """
     if _keys is not None:
         return _keys.read_keys(blocking)
