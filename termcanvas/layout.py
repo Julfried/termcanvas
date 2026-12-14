@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from typing import Literal
 from unicodedata import category, east_asian_width
 
-from .text import _Painted, _ScreenRow, paint, row_parts, row_text
+from .text import PaintedText, Row, paint, row_parts, row_text
 
 _BORDERS = {
     # Top corners, divider ends, bottom corners, then horizontal and vertical.
@@ -20,19 +20,19 @@ def cell_width(character: str) -> int:
     return 2 if east_asian_width(character) in ("F", "W") else 1
 
 
-def _width(line: _ScreenRow) -> int:
+def _width(line: Row) -> int:
     return sum(map(cell_width, row_text(line)))
 
 
 def panel(
-    lines: Sequence[_ScreenRow],
+    lines: Sequence[Row],
     *,
     title: str = "",
-    footer: Sequence[_ScreenRow] | None = None,
+    footer: Sequence[Row] | None = None,
     min_width: int = 0,
     border: Literal["rounded", "square", "double"] = "rounded",
     border_color: str | None = None,
-) -> list[_ScreenRow]:
+) -> list[Row]:
     """Put screen rows inside a frame. Pass the result to ``draw()``.
 
     ``lines`` and ``title`` are centered. Use ``footer`` for left-aligned
@@ -61,13 +61,13 @@ def panel(
     width = max(min_width, body_width, _width(title), max(map(_width, footer), default=0))
     edge = horizontal * (width + 4)
 
-    def frame(text: str) -> str | _Painted:
+    def frame(text: str) -> str | PaintedText:
         return paint(text, border_color) if border_color is not None else text
 
-    def rule(left: str, right: str) -> _ScreenRow:
+    def rule(left: str, right: str) -> Row:
         return frame(f"{left}{edge}{right}")
 
-    def row(content: _ScreenRow, indent: int = 0) -> _ScreenRow:
+    def row(content: Row, indent: int = 0) -> Row:
         left = " " * (2 + indent)
         right = " " * (width - indent - _width(content) + 2)
         if border_color is None and isinstance(content, str):

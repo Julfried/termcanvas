@@ -11,7 +11,7 @@ from .key_buffer import KeyBuffer
 from .keys import Key, character_key
 from .layout import panel
 from .terminal import ESC, terminal_keys
-from .text import _ScreenRow, paint, row_text
+from .text import Row, paint, row_text
 
 __all__ = ["Key", "draw", "paint", "panel", "read_key", "read_keys", "run"]
 
@@ -52,7 +52,7 @@ def run(game: Callable[[], None]) -> None:
 
 
 def draw(
-    lines: Sequence[_ScreenRow],
+    lines: Sequence[Row],
     *,
     palette: dict[str, str] | None = None,
 ) -> None:

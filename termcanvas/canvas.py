@@ -6,7 +6,7 @@ from collections.abc import Sequence
 
 from .layout import cell_width
 from .terminal import ESC
-from .text import _Painted, _ScreenRow, row_parts, row_text
+from .text import PaintedText, Row, row_parts, row_text
 
 ASCII_BOX = str.maketrans("╭┬╮├┼┤╰┴╯┌┐└┘╔╗╠╣╚╝─═│║", "+" * 19 + "--||")
 
@@ -33,7 +33,7 @@ def _clip_row(line: str, columns: int) -> str:
 
 
 def _render_row(
-    line: _ScreenRow, columns: int, styles: dict[str, str], use_color: bool
+    line: Row, columns: int, styles: dict[str, str], use_color: bool
 ) -> str:
     text = row_text(line)
     visible = _clip_row(text, columns)
@@ -45,7 +45,7 @@ def _render_row(
     parts = []
     offset = 0
     for piece in row_parts(line):
-        length = len(piece.text) if isinstance(piece, _Painted) else len(piece)
+        length = len(piece.text) if isinstance(piece, PaintedText) else len(piece)
         segment = visible[offset:offset + length]
         offset += length
         if not segment:
@@ -70,7 +70,7 @@ class Canvas:
         self.previous: list[str] = []
         self.size = (0, 0)
 
-    def draw(self, lines: Sequence[_ScreenRow], styles: dict[str, str]) -> None:
+    def draw(self, lines: Sequence[Row], styles: dict[str, str]) -> None:
         size = os.get_terminal_size(sys.stdout.fileno())
         columns = size.columns or 80
         rows = size.lines or 24
