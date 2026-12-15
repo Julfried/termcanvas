@@ -3,12 +3,12 @@
 Build terminal games with beginner Python. `termcanvas` draws the screen and reads key presses. You write the rules.
 
 ```sh
-pip install termcanvas
+uv add termcanvas
 ```
 
 ## A first game
 
-Save this as `game.py` and run it with `python game.py` in a terminal:
+Save this as `game.py` and run it with `uv run game.py` in a terminal:
 
 ```python
 import termcanvas

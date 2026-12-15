@@ -14,7 +14,7 @@ termcanvas draws the screen and reads key presses. You write the rules with
 strings, lists, loops, and functions.</p>
 
 ```sh
-pip install termcanvas
+uv add termcanvas
 ```
 
 </div>
