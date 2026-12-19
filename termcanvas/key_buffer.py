@@ -39,8 +39,10 @@ class KeyBuffer:
                 self.ready.notify_all()
 
     def _wait(self, blocking: bool) -> None:
-        if blocking:
-            self.ready.wait_for(lambda: bool(self.keys) or self.ended)
+        # Windows cannot interrupt a wait without a timeout, so wait in short
+        # steps to let Python process Ctrl+C.
+        while blocking and not self.keys and not self.ended:
+            self.ready.wait(0.05)
         if self.error is not None and not self.keys:
             raise self.error
 
