@@ -6,6 +6,16 @@ on GitHub contains complete games. Read the code, run it, and change it.
 To run an example, download the file into your project folder and run it like
 your own game, for example `uv run tic_tac_toe.py`.
 
+## Getting started
+
+Shows which key you pressed. This is the smallest complete program: draw the
+screen, wait for a key, change the message.
+
+Source: [getting_started.py](https://github.com/Julfried/termcanvas/blob/main/examples/getting_started.py)
+
+**Shows:** `run()`, `draw()`, `read_key()`, key names such as `left` and
+`space`
+
 ## Your first game
 
 A counter that shows the basic game loop: draw, read a key, update.
