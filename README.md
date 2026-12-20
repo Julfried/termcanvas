@@ -14,7 +14,7 @@ Save this as `game.py` and run it with `uv run game.py` in a terminal:
 import termcanvas
 
 
-def main():
+def main() -> None:
     score = 0
 
     while True:

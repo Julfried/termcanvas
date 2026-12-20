@@ -146,7 +146,7 @@ Try these changes to the counter:
 - **Start small:** Add a key that subtracts a point. Do not let the score go
   below zero.
 - **Build a game:** Move a player along a row of five cells to reach a goal.
-  The [keyboard guide](guide/keyboard.md) shows how.
+  The [Reach the goal example](examples.md#reach-the-goal) shows how.
 - **Add a second player:** Look at the
   [Tic-Tac-Toe example](examples.md#tic-tac-toe).
 

@@ -67,7 +67,7 @@ if __name__ == "__main__":
 <div class="tc-menu" markdown>
 
 - [Get started](getting-started.md) Install termcanvas, run a first game, and learn the game loop.
-- [Guide](guide/drawing.md) Draw screens, frame them in panels, add color, and read keys.
+- [Guide](guide/drawing.md) Draw screens, frame them in panels, add color, read keys, and build real-time games.
 - [Examples](examples.md) Complete games to read, run, and change.
 - [API reference](reference.md) Every function and option, with examples.
 
