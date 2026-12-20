@@ -34,10 +34,10 @@ Issues = "https://github.com/Julfried/termcanvas/issues"
 dev = [
     "mkdocstrings-python==2.0.11",
     "pre-commit==4.7.0",
-    "ruff==0.17.6",
+    "ruff==0.17.7",
     "twine==7.0.0",
-    "ty==1.0.0",
-    "zensical==0.1.5",
+    "ty==1.4.0",
+    "zensical==0.1.6",
 ]
 
 [build-system]
