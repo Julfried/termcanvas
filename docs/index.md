@@ -46,7 +46,7 @@ game state.
 import termcanvas
 
 
-def main():
+def main() -> None:
     score = 0
 
     while True:

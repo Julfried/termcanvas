@@ -23,7 +23,7 @@ you draw. This example shows a player `@` and a goal `X` on a row of five
 cells:
 
 ```python
-def make_row(position, goal):
+def make_row(position: int, goal: int) -> str:
     row = ""
     for index in range(5):
         if index == position:

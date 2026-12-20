@@ -1,7 +1,7 @@
 import termcanvas
 
 
-def main():
+def main() -> None:
     message = "Press any key."
 
     while True:

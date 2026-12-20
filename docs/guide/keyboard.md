@@ -41,7 +41,7 @@ import termcanvas
 from termcanvas.keys import Key
 
 
-def make_row(position, goal):
+def make_row(position: int, goal: int) -> str:
     row = ""
     for index in range(5):
         if index == position:
@@ -53,7 +53,7 @@ def make_row(position, goal):
     return row
 
 
-def main():
+def main() -> None:
     position = 0
     goal = 4
     message = "Reach the X."

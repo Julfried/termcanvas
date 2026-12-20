@@ -5,7 +5,7 @@ import termcanvas
 WIDTH = 5
 
 
-def make_row(position):
+def make_row(position: int) -> str:
     row = ""
     for index in range(WIDTH):
         if index == position:
@@ -15,7 +15,7 @@ def make_row(position):
     return row
 
 
-def main():
+def main() -> None:
     position = 0
 
     while True:
