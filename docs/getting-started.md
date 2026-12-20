@@ -93,6 +93,40 @@ In plain Python scripts, you call `main()` yourself. Here, you pass `main`
 calls your function, and restores the terminal when your function ends, even
 if an error occurs.
 
+## Find mistakes
+
+**Use `print()`.** When the game ends, all printed lines appear in the
+terminal.
+
+```python
+key = termcanvas.read_key()
+print("key:", key, "score:", score)
+```
+
+To see the printed lines while you play, add `debug=True`. The last printed
+lines then appear below the game:
+
+```python
+termcanvas.run(main, debug=True)
+```
+
+When your game is finished, remove `debug=True`. You can keep your `print()`
+calls. To practice, find the bug in the
+[debugging example](examples.md#debugging-your-games).
+
+**Read the error message.** When an error stops your game, `termcanvas` shows
+the last screen above the error message. The error message shows the file and
+the line number. In VS Code, ++ctrl++-click the file name (++cmd++-click on
+macOS) to open that line.
+
+**Pause the game with a breakpoint.** In VS Code, click to the left of a line
+number to set a breakpoint, then press ++f5++. The game stops at that line,
+and VS Code shows the values of your variables. Press ++f10++ to run the next
+line, or ++f5++ to continue.
+
+Do not use `input()` or `breakpoint()` inside a game. They need the terminal
+that the game uses.
+
 ## Plain-text mode
 
 When the terminal cannot read single keys, `termcanvas` changes to plain-text

@@ -3,24 +3,30 @@
 import os
 import sys
 from collections.abc import Sequence
+from threading import RLock
+from typing import TextIO
 
 from .layout import cell_width
+from .printed import PrintedLines
 from .terminal import ESC
 from .text import PaintedText, Row, row_parts, row_text
 
 ASCII_BOX = str.maketrans("╭┬╮├┼┤╰┴╯┌┐└┘╔╗╠╣╚╝─═│║", "+" * 19 + "--||")
+# The number of printed lines below the game.
+PRINTED_ROWS = 5
 
 
-def write(text: str) -> None:
+def write(text: str, stream: TextIO | None = None) -> None:
+    stream = stream or sys.stdout
     try:
-        sys.stdout.write(text)
+        stream.write(text)
     except UnicodeEncodeError:
         # Some Windows output streams cannot encode box-drawing characters.
         fallback = text.translate(ASCII_BOX)
         if fallback == text:
             raise
-        sys.stdout.write(fallback)
-    sys.stdout.flush()
+        stream.write(fallback)
+    stream.flush()
 
 
 def _clip_row(line: str, columns: int) -> str:
@@ -63,21 +69,70 @@ def _render_row(
     return "".join(parts)
 
 
-class Canvas:
-    """Draw screen rows and remember which rows are already visible."""
+def _printable(line: str) -> str:
+    return "".join(
+        character if character.isprintable() else " " for character in line.expandtabs(4)
+    )
 
-    def __init__(self) -> None:
+
+class Canvas:
+    """Draw screen rows and remember which rows are already visible.
+
+    With `show_printed`, the last lines that the game printed appear below
+    the game rows.
+    """
+
+    def __init__(self, stream: TextIO, show_printed: bool = False) -> None:
+        self.stream = stream
+        self.show_printed = show_printed
+        self.printed = PrintedLines(self.refresh if show_printed else None)
+        self.lines: Sequence[Row] = []
+        self.styles: dict[str, str] = {}
         self.previous: list[str] = []
         self.size = (0, 0)
+        # print() can come from another thread while the game draws. A warning
+        # printed while the screen is drawn comes from the same thread.
+        self.lock = RLock()
 
     def draw(self, lines: Sequence[Row], styles: dict[str, str]) -> None:
-        size = os.get_terminal_size(sys.stdout.fileno())
+        with self.lock:
+            # A copy, so that a redraw after print() shows what was drawn.
+            self.lines = list(lines)
+            self.styles = styles
+            self._show()
+
+    def refresh(self) -> None:
+        with self.lock:
+            self._show()
+
+    def last_screen(self) -> str:
+        return "".join(row_text(line) + "\n" for line in self.lines)
+
+    def _printed_rows(self, columns: int, free_rows: int, use_color: bool) -> list[str]:
+        if not self.show_printed:
+            return []
+        # A blank row and a title row come before the printed lines. The game
+        # rows have priority, so the printed lines only use free rows.
+        lines = self.printed.last(min(PRINTED_ROWS, free_rows - 2))
+        if not lines:
+            return []
+        title = "── print() " + "─" * columns
+        rows = [_clip_row(text, columns) for text in [title, *map(_printable, lines)]]
+        if use_color:
+            rows = [f"{ESC}[2m{row}{ESC}[0m" for row in rows]
+        return ["", *rows]
+
+    def _show(self) -> None:
+        size = os.get_terminal_size(self.stream.fileno())
         columns = size.columns or 80
         rows = size.lines or 24
 
         use_color = not os.environ.get("NO_COLOR")
-        styled = {character: f"{style}{character}{ESC}[0m" for character, style in styles.items()}
-        frame = [_render_row(line, columns, styled, use_color) for line in lines[:rows]]
+        styled = {
+            character: f"{style}{character}{ESC}[0m" for character, style in self.styles.items()
+        }
+        frame = [_render_row(line, columns, styled, use_color) for line in self.lines[:rows]]
+        frame += self._printed_rows(columns, rows - len(frame), use_color)
 
         previous = self.previous
         updates: list[str] = []
@@ -92,6 +147,6 @@ class Canvas:
                 updates.append(f"{ESC}[{index + 1};1H{ESC}[2K{new}")
 
         if updates:
-            write("".join(updates))
+            write("".join(updates), self.stream)
         self.previous = frame
         self.size = size

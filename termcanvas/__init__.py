@@ -3,6 +3,7 @@
 Put your game loop in a function, then call run(your_function) to play.
 """
 
+import sys
 from collections.abc import Callable, Sequence
 
 from .canvas import Canvas, write
@@ -19,18 +20,26 @@ _canvas: Canvas | None = None
 _keys: KeyBuffer | None = None
 
 
-def run(game: Callable[[], None]) -> None:
+def run(game: Callable[[], None], *, debug: bool = False) -> None:
     """Run a game and restore the terminal when it ends.
 
     `run` prepares the terminal, calls `game()`, and restores the terminal
     when `game` returns, raises an error, or the player presses Ctrl+C.
     Pass your game function without parentheses.
 
+    You can use `print()` to find mistakes. When the game ends, all printed
+    lines appear in the terminal. To see them while you play, use
+    `debug=True`. After an error, `run` also shows the last screen above the
+    error message.
+
     When the terminal cannot read single keys, for example because input or
     output is redirected, the game runs in plain-text mode instead.
 
     Args:
         game: The function with your game loop. It takes no arguments.
+        debug: With `True`, the last printed lines appear below the game
+            while it runs. Remove it when your game is finished. You can keep
+            your `print()` calls.
 
     Raises:
         RuntimeError: Another game is already running.
@@ -39,6 +48,12 @@ def run(game: Callable[[], None]) -> None:
         ```python
         if __name__ == "__main__":
             termcanvas.run(main)
+        ```
+
+        While you look for a mistake:
+
+        ```python
+        termcanvas.run(main, debug=True)
         ```
     """
     global _canvas, _keys
@@ -50,21 +65,35 @@ def run(game: Callable[[], None]) -> None:
             game()
             return
 
-        _canvas = Canvas()
+        stdout, stderr = sys.stdout, sys.stderr
+        canvas = Canvas(stdout, show_printed=debug)
+        _canvas = canvas
         keys = KeyBuffer(read_key)
         _keys = keys
+        crashed = False
         try:
             write(f"{ESC}[?1049h{ESC}[?25l")
+            # Printed text would break the screen, so the canvas collects it.
+            sys.stdout = sys.stderr = canvas.printed
             game()
         except KeyboardInterrupt:
             pass
+        except Exception:
+            crashed = True
+            raise
         finally:
+            sys.stdout, sys.stderr = stdout, stderr
             _canvas = None
             _keys = None
             try:
                 keys.close()
             finally:
                 write(f"{ESC}[0m{ESC}[?1049l{ESC}[?25h")
+                # The game screen is gone now. Keep the printed lines, and
+                # after an error, the last screen, above the traceback.
+                write(canvas.printed.text())
+                if crashed and canvas.lines:
+                    write("Last screen before the error:\n" + canvas.last_screen())
 
 
 def draw(
