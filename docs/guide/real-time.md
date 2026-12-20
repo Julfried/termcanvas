@@ -1,7 +1,7 @@
 # Real-time games
 
 In a turn-based game, nothing happens until the player presses a key. In a
-real-time game, the game keeps moving. The player only changes the direction.
+real-time game, the game keeps moving, also when the player presses nothing.
 
 For real-time games, use `read_keys(blocking=False)`. It returns immediately
 with a **list of all keys** pressed since the last call. The list is empty when
@@ -16,10 +16,10 @@ Each pass through the loop is one step of the game:
 3. **Read** all keys pressed during the wait.
 4. **Update** the state, even if no key was pressed.
 
-## Example: steer a dot
+## Example: stop the bar
 
-The dot `@` moves by itself. The arrow keys change its direction. At an edge,
-it comes back on the other side.
+The marker `@` runs back and forth along a row by itself. Press ++space++
+when it is on the target `|`. Each hit makes it faster.
 
 ```python
 import time
@@ -27,59 +27,64 @@ import time
 import termcanvas
 from termcanvas.keys import Key
 
-WIDTH = 20
-HEIGHT = 8
-DIRECTIONS = {
-    Key.UP: (0, -1),
-    Key.DOWN: (0, 1),
-    Key.LEFT: (-1, 0),
-    Key.RIGHT: (1, 0),
-}
+WIDTH = 21
+TARGET = WIDTH // 2
+PALETTE = {"|": "mint", "@": "gold"}
 
 
-def make_rows(x, y):
-    rows = []
-    for row in range(HEIGHT):
-        line = ""
-        for column in range(WIDTH):
-            if column == x and row == y:
-                line += "@"
-            else:
-                line += "."
-        rows.append(line)
-    return rows
+def make_row(position: int) -> str:
+    row = ""
+    for index in range(WIDTH):
+        if index == position:
+            row += "@"
+        elif index == TARGET:
+            row += "|"
+        else:
+            row += "-"
+    return row
 
 
-def main():
-    x, y = 0, 0
-    dx, dy = 1, 0
+def main() -> None:
+    position = 0
+    step = 1
+    delay = 0.1
+    score = 0
+    message = "Press Space when @ is on |."
 
     while True:
-        termcanvas.draw(make_rows(x, y) + ["", "Arrows: Steer   Q: Quit"])
-        time.sleep(0.15)
+        screen = [f"Score: {score}", "", make_row(position), "", message, "Space: Stop   Q: Quit"]
+        termcanvas.draw(screen, palette=PALETTE)
+        time.sleep(delay)
 
         keys = termcanvas.read_keys(blocking=False)
         if keys is None or "q" in keys:
             return
-        for key in keys:
-            if key in DIRECTIONS:
-                dx, dy = DIRECTIONS[key]
+        if Key.SPACE in keys:
+            if position == TARGET:
+                score += 1
+                delay = max(0.02, delay * 0.8)
+                message = "Hit! The marker gets faster."
+            else:
+                message = "Missed. Try again."
 
-        x = (x + dx) % WIDTH
-        y = (y + dy) % HEIGHT
+        # The marker keeps moving and turns around at both ends.
+        position += step
+        if position == 0 or position == WIDTH - 1:
+            step = -step
 
 
 if __name__ == "__main__":
     termcanvas.run(main)
 ```
 
-The `%` operator makes the dot wrap around at the edges. Change `0.15` to make
-the game faster or slower.
+Change `0.1` to make the game faster or slower. `palette` colors every `|`
+and `@` on the screen, also the ones in the message. The
+[colors guide](colors.md#color-symbols-on-the-whole-screen) explains this.
 
 !!! tip "Many keys in one step"
 
-    The player can press several keys during one wait. The loop goes through
-    all of them, so the last direction wins.
+    The player can press several keys during one wait. `Key.SPACE in keys`
+    checks all of them at once.
 
 ## Plain-text mode
 

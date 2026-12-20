@@ -75,6 +75,20 @@ termcanvas.draw(screen)
 The walls, the key, and the trap are colored. The letters in "Key" and "key"
 stay plain, because they are not in a painted piece.
 
+## Color symbols on the whole screen
+
+When a symbol should have the same color everywhere, pass the palette to
+`draw()` instead. It colors every matching character on the screen, also in
+messages:
+
+```python
+termcanvas.draw(["--@--|--", "", "Press Space when @ is on |."], palette={"|": "mint", "@": "gold"})
+```
+
+Use this for symbols that only appear in your game. A letter such as `k` would
+also change color in every word that contains it. The
+[Stop the bar](../examples.md#stop-the-bar) example uses a palette this way.
+
 ## Color names
 
 A color is a name, or a pair of names in the form `"text on background"`, for
