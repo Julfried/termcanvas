@@ -24,6 +24,17 @@ Source: [your_first_game.py](https://github.com/Julfried/termcanvas/blob/main/ex
 
 **Shows:** `run()`, `draw()`, `read_key()`
 
+## Debugging your games
+
+A short game with a bug on purpose. Press ++d++ until the player `@` reaches
+the right end of the row, then press ++d++ once more. The player disappears.
+The game prints the key and the position after each move, and `debug=True`
+shows these lines below the game. Use them to find and fix the bug.
+
+Source: [debugging_your_games.py](https://github.com/Julfried/termcanvas/blob/main/examples/debugging_your_games.py)
+
+**Shows:** `print()` to find mistakes, `run()` with `debug=True`
+
 ## Tic-Tac-Toe
 
 Two players take turns on a 3 × 3 board. The game rejects moves to taken
