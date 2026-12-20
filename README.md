@@ -16,7 +16,7 @@ termcanvas draws the screen and reads key presses. You write the rules with stri
 [Examples](https://julfried.github.io/termcanvas/examples/) ·
 [API reference](https://julfried.github.io/termcanvas/reference/)
 
-<img src="https://raw.githubusercontent.com/Julfried/termcanvas/main/docs/assets/tic-tac-toe.svg" width="398" alt="A Tic-Tac-Toe game drawn with termcanvas">
+<img src="https://raw.githubusercontent.com/Julfried/termcanvas/main/docs/assets/tic-tac-toe.svg" width="582" alt="A Tic-Tac-Toe game drawn with termcanvas in the VS Code terminal">
 
 </div>
 
