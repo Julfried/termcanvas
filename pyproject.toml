@@ -1,13 +1,34 @@
 [project]
 name = "termcanvas"
 version = "0.1.0"
-description = "A small terminal canvas for learning Python through turn-based games."
+description = "Build terminal games with beginner Python."
 readme = "README.md"
 requires-python = ">=3.12"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Julian Grimm" }]
+keywords = ["terminal", "games", "education", "beginners", "console"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Education",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Education",
+    "Topic :: Games/Entertainment",
+    "Topic :: Terminals",
+]
 dependencies = []
+
+[project.urls]
+Homepage = "https://julfried.github.io/termcanvas/"
+Documentation = "https://julfried.github.io/termcanvas/"
+Source = "https://github.com/Julfried/termcanvas"
+Issues = "https://github.com/Julfried/termcanvas/issues"
 
 [dependency-groups]
 dev = [
