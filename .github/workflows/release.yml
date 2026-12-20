@@ -23,16 +23,11 @@ jobs:
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
-          uv run --no-project python - <<'PY'
-          import os
-          import tomllib
-
-          with open("pyproject.toml", "rb") as file:
-              version = tomllib.load(file)["project"]["version"]
-          expected_tag = f"v{version}"
-          if os.environ["RELEASE_TAG"] != expected_tag:
-              raise SystemExit(f"Release tag must be {expected_tag}.")
-          PY
+          version="$(uv version --short)"
+          if [[ "$RELEASE_TAG" != "v$version" ]]; then
+            echo "::error::Release tag $RELEASE_TAG does not match version $version."
+            exit 1
+          fi
       - name: Run checks
         run: |
           uv run --locked ruff check
