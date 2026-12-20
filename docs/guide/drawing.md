@@ -1,7 +1,8 @@
 # Drawing the screen
 
-A `termcanvas` screen is a **list of strings**. Each string is one row.
-`draw()` replaces the whole screen with the rows you give it.
+A screen is a **list of strings**, one string for each row. You build the list,
+and `draw()` shows it.
+{ .tc-lead }
 
 ```python
 termcanvas.draw([
@@ -13,14 +14,20 @@ termcanvas.draw([
 ])
 ```
 
-`termcanvas` remembers the previous screen and only redraws the rows that
-changed. The screen does not flicker, so you can call `draw()` once per turn.
+<pre class="tc-screen" role="img" aria-label="A score, an empty row, and a small map with a player and a goal">Score: 0
+
+#######
+#@   X#
+#######</pre>
+
+Each call to `draw()` replaces the whole screen with the new list. `termcanvas`
+only rewrites the rows that changed, so the screen does not flicker. Call
+`draw()` once per turn, after you have built all the rows.
 
 ## Build rows from your game state
 
-Store the game state in normal variables, then turn it into rows just before
-you draw. This example shows a player `@` and a goal `X` on a row of five
-cells:
+Keep the game state in normal variables, such as `position` and `goal`. Just
+before you draw, turn the state into rows. A function keeps this tidy:
 
 ```python
 def make_row(position: int, goal: int) -> str:
@@ -38,12 +45,18 @@ def make_row(position: int, goal: int) -> str:
 termcanvas.draw([make_row(1, 4), "", "A/D: Move   Q: Quit"])
 ```
 
-This draws `.@..X`, an empty row, and the controls.
+<pre class="tc-screen" role="img" aria-label="A row of five cells with the player in the second cell and the goal in the last">.@..X
+
+A/D: Move   Q: Quit</pre>
+
+When `position` changes, the next `make_row()` call puts the `@` in its new
+place.
 
 ### Grids
 
-For a board or any other grid, store it as a list of lists. Join each inner
-list into one string:
+For a board with several rows, store a **list of lists**: one inner list for
+each row, one string for each cell. Join each inner list into one string to
+draw it:
 
 ```python
 grid = [
@@ -59,48 +72,51 @@ for line in grid:
 termcanvas.draw(rows)
 ```
 
+<pre class="tc-screen" role="img" aria-label="A small map with walls, the player, and a goal">#####
+#@ X#
+#####</pre>
+
 To move the player, change two cells in `grid` and draw again.
 
 ## Text, controls, and messages
 
-Messages and controls are rows too. Put them where you want them:
+Messages and controls are rows too. Add them to the list where you want them
+on the screen:
 
 ```python
-rows = make_board(board)
+rows = [make_row(position, goal)]
 rows.append("")
 rows.append(message)
-rows.append("Arrows: Move   Q: Quit")
+rows.append("A/D: Move   Q: Quit")
 termcanvas.draw(rows)
 ```
 
-For a framed layout with a title and a footer, use
-[`panel()`](panels.md).
+<pre class="tc-screen" role="img" aria-label="The row of cells, a message, and the controls">@...X
+
+You cannot go further.
+A/D: Move   Q: Quit</pre>
+
+For a frame with a title and a footer, use [`panel()`](panels.md).
 
 ## Rules for rows
 
-- **One string per row.** A row cannot contain `"\n"`. Put each line in its
-  own string.
-- **Printable characters only.** Tabs and other control characters raise a
-  `ValueError`.
-- **Keep it small.** Rows that are wider or taller than the terminal are cut
-  off at the right and bottom edges. A screen of 80 × 24 characters fits
-  almost every terminal.
+| Rule | Why |
+| --- | --- |
+| **One string per row.** | A row cannot contain `"\n"`. Put each line in its own string. |
+| **Printable characters only.** | Tabs and other control characters raise a `ValueError`. |
+| **Keep it small.** | Rows wider or taller than the terminal are cut off at the right and bottom edges. A screen of 80 × 24 characters fits almost every terminal. |
 
 !!! tip "Box-drawing characters"
 
-    You can use characters such as `─`, `│`, and `╭`. If the terminal cannot
-    show them, `termcanvas` replaces them with `-`, `|`, and `+`.
+    You can use characters such as `─`, `│`, and `╭`. If a terminal cannot show
+    them, `termcanvas` replaces them with `-`, `|`, and `+`.
 
 ## Colors
 
-To add color, see [Colors](colors.md). `draw()` also accepts a `palette` that
-colors a character everywhere on the screen:
+`draw()` shows plain text. To add color, use `paint()` or a palette. The
+[colors guide](colors.md) shows both.
 
-```python
-termcanvas.draw(rows, palette={"#": "slate on navy", "@": "aqua"})
-```
+## Try it
 
-!!! warning
-
-    A screen-wide palette also colors matching letters in your messages. To
-    color only the map, use [`paint()`](colors.md) instead.
+- Change `make_row()` so that it draws 10 cells instead of 5.
+- Add a second goal `Y` to the grid, and draw the grid again.

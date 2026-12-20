@@ -30,7 +30,14 @@ def main() -> None:
     message = "Press Space when @ is on |."
 
     while True:
-        screen = [f"Score: {score}", "", make_row(position), "", message, "Space: Stop   Q: Quit"]
+        screen = [
+            f"Score: {score}",
+            "",
+            make_row(position),
+            "",
+            message,
+            "Space: Stop   Q: Quit",
+        ]
         termcanvas.draw(screen, palette=PALETTE)
         time.sleep(delay)
 
