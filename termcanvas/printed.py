@@ -31,7 +31,9 @@ class PrintedLines(io.TextIOBase):
             *complete, self.partial = (self.partial + text).split("\n")
             self.dropped += max(0, len(self.lines) + len(complete) - LINE_LIMIT)
             self.lines.extend(complete)
-        if self.on_change is not None:
+        # print() writes each argument separately, so redraw once per line.
+        # An unfinished line appears with the next draw().
+        if complete and self.on_change is not None:
             self.on_change()
         return len(text)
 
